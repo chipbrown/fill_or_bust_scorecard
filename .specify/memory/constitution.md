@@ -2,35 +2,39 @@
 
 ## Core Principles
 
-### I. Lightweight, Offline-First Web Standards
-Keep the app deployable as a static, offline-first PWA using browser-native HTML, CSS, and JavaScript. Avoid adding frameworks, build steps, or runtime dependencies unless a feature has a clear need that cannot be met with the existing platform.
+### I. Protect the Rules Source of Truth
+`initial_specs/rules.md` is the authoritative gameplay rules document. It is immutable unless the user explicitly consents to a change. Do not edit, reformat, or replace it without that consent. Product specifications and implementation must follow it; if a requested feature appears to conflict with it, identify the conflict and get direction before proceeding.
 
-### II. Preserve Game and Data Correctness
-Treat scoring, card and dice behavior, rule variants, turn history, undo, and persisted player/game data as compatibility-sensitive. Specs must describe intended behavior and edge cases, and changes must preserve existing behavior unless the specification explicitly calls for a change.
+### II. Use the Overview as the Product Baseline
+`initial_specs/overview.md` is the baseline for product scope, user experience, and feature expectations. Turn its requirements into bounded specifications with observable acceptance criteria. Do not treat the overview as permission to alter gameplay rules or expand a feature beyond its reviewed spec.
 
-### III. Usable Across Devices
-Preserve the focused, responsive gameplay experience on phones and tablets. Design interactions for touch and keyboard use, keep important controls clear during play, and account for accessibility and reduced-motion preferences when changing UI behavior.
+### III. Keep the App Lightweight and Offline-First
+Preserve the single-page, static-hostable PWA using browser-native HTML, CSS, and JavaScript. Avoid frameworks, build steps, or runtime dependencies unless a reviewed specification justifies the change. Keep core gameplay usable offline.
 
-### IV. Local-First Privacy
-Keep gameplay and player data in the browser. Do not introduce telemetry, remote data collection, or a network dependency for core gameplay without an explicit product decision.
+### IV. Preserve Game and Data Correctness
+Treat scoring, card and dice behavior, rule variants, turn history, undo, and persisted player/game data as compatibility-sensitive. Specs must cover relevant edge cases, and changes must preserve existing behavior unless explicitly specified and approved.
 
-### V. Verify Proportionately
-Use existing project checks when available. For behavior changes, validate the affected gameplay paths, including relevant rules, undo, and persistence; when no automated check covers a path, perform a focused browser smoke test. Do not add a build or test dependency solely to satisfy a process step.
+### V. Design for Real Play
+Preserve the responsive phone and tablet experience and minimize unnecessary scrolling during gameplay. Keep touch and keyboard interactions clear, and account for accessibility and reduced-motion preferences when changing UI behavior.
+
+### VI. Verify Proportionately
+Use existing project checks when available. For behavior changes, verify the acceptance criteria and affected gameplay paths, including relevant rules, undo, and persistence. When no automated check covers a path, perform a focused browser smoke test; do not add tooling solely to satisfy a process step.
 
 ## Technical Constraints
 
-- Preserve the zero-dependency, static-hosting model unless an approved spec justifies a deliberate change.
-- Maintain offline behavior and service-worker/PWA compatibility when changing assets, caching, or startup flows.
-- Keep user-facing behavior and documentation aligned with the implemented app.
+- Keep gameplay and player data in the browser; do not add telemetry or remote data collection without an explicit product decision.
+- Maintain PWA and service-worker compatibility when changing startup, assets, or caching behavior.
+- Keep user-facing behavior and documentation aligned with the approved specification and implementation.
 
 ## Development Workflow
 
-- Keep specifications bounded and state observable acceptance criteria, including relevant compatibility requirements.
-- Base plans on the existing implementation and repository conventions; do not assume frameworks, tooling, or architecture that are not present.
-- Review generated specs, plans, and tasks before implementation. Verify the exact acceptance criteria and summarize any manual checks.
+- Use the source documents as read-only inputs; never silently revise them while generating specifications.
+- Keep each specification bounded. Use the overview to identify product slices, and cite the applicable rules when a slice affects gameplay.
+- Surface ambiguity or contradictions before planning; do not silently invent rule behavior.
+- Review generated specifications, plans, and tasks before implementation. Verify the exact acceptance criteria and summarize any manual checks.
 
 ## Governance
 
-These principles guide specifications, plans, implementation, and review. A feature specification may intentionally change existing behavior, but it must call out the change and preserve unrelated compatibility. Amend this constitution when project-wide principles change.
+These principles guide specifications, plans, implementation, and review. A feature may intentionally change existing behavior only when the change is explicit and approved. Any proposed change to `initial_specs/rules.md` requires the user's explicit consent before editing that file.
 
 **Version**: 1.0.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-29

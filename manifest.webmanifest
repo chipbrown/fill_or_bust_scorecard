@@ -1,0 +1,10 @@
+{
+  "name": "Fill or Bust! Scorecard",
+  "short_name": "Fill or Bust!",
+  "description": "An offline-first scorecard for Fill or Bust!",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f5f5",
+  "theme_color": "#1a1a1a"
+}

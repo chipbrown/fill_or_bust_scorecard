@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1a1a1a" />
+    <meta
+      name="description"
+      content="An offline-first scorecard for Fill or Bust!"
+    />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>Fill or Bust! Scorecard</title>
+  </head>
+  <body>
+    <header class="app-header">
+      <a class="brand" href="./" aria-label="Fill or Bust! Scorecard home">
+        <span class="brand-mark" aria-hidden="true">F!</span>
+        <span>Fill or Bust!</span>
+      </a>
+      <div class="header-actions">
+        <button id="leaderboard-toggle" class="quiet-button" type="button" data-action="toggle-panel" aria-expanded="false" aria-controls="leaderboard-panel">
+          Leaderboard
+        </button>
+        <button id="counter-toggle" class="quiet-button" type="button" data-action="toggle-panel" aria-expanded="false" aria-controls="counter-panel">
+          Card counter
+        </button>
+      </div>
+    </header>
+
+    <p id="announcement" class="visually-hidden" role="status" aria-live="polite"></p>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <div id="app-grid" class="app-grid">
+      <aside id="leaderboard-panel" class="side-panel leaderboard-panel" aria-label="Leaderboard" hidden></aside>
+      <main id="app-main" class="app-main" tabindex="-1"></main>
+      <aside id="counter-panel" class="side-panel counter-panel" aria-label="Card counter" hidden></aside>
+    </div>
+
+    <dialog id="card-dialog" aria-labelledby="dialog-title">
+      <form method="dialog" class="dialog-content">
+        <button class="dialog-close" value="cancel" aria-label="Close dialog">×</button>
+        <h2 id="dialog-title">Card action</h2>
+        <div id="dialog-body"></div>
+        <div id="dialog-actions" class="button-row"></div>
+      </form>
+    </dialog>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
