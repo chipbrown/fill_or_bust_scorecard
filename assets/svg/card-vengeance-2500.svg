@@ -1,0 +1,9 @@
+<svg xmlns="http://w3.org" viewBox="0 0 140 200" width="140" height="200">
+  <rect x="4" y="4" width="132" height="192" rx="14" fill="#1A1A1A" stroke="#1A1A1A" stroke-width="5"/>
+  <rect x="12" y="12" width="116" height="176" rx="8" fill="none" stroke="#666666" stroke-width="2"/>
+  <text x="70" y="38" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="16" fill="#FFFFFF" text-anchor="middle" letter-spacing="1.5">VENGEANCE</text>
+  <!-- Lightning Bolt -->
+  <polygon points="78,48 44,102 68,102 56,144 98,88 72,88" fill="#D9232E" stroke="#FFFFFF" stroke-width="2"/>
+  <rect x="20" y="142" width="100" height="34" rx="6" fill="#D9232E"/>
+  <text x="70" y="166" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="22" fill="#FFFFFF" text-anchor="middle">-2500</text>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://w3.org" viewBox="0 0 140 200" width="140" height="200">
+  <rect x="4" y="4" width="132" height="192" rx="14" fill="#D9232E" stroke="#1A1A1A" stroke-width="5"/>
+  <rect x="12" y="12" width="116" height="176" rx="8" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="70" y="42" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="20" fill="#FFFFFF" text-anchor="middle" letter-spacing="1.5">MUST</text>
+  <!-- Explosion Burst -->
+  <polygon points="70,52 83,74 110,64 98,90 124,104 98,118 110,144 83,134 70,156 57,134 30,144 42,118 16,104 42,90 30,64 57,74" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="3"/>
+  <text x="70" y="111" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="22" fill="#1A1A1A" text-anchor="middle">BUST!</text>
+  <text x="70" y="178" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="11" fill="#FFFFFF" text-anchor="middle" letter-spacing="1">ROLL TILL BUST</text>
+</svg>
