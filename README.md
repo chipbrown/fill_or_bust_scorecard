@@ -56,6 +56,19 @@ Customizing Artwork
 All dice (`100x100` viewBox) and card (`140x200` viewBox) graphics live in `/assets/svg/` using a high-contrast **Black (`#1A1A1A`), Red (`#D9232E`), White (`#FFFFFF`), and Greyscale** palette. To swap in custom vector art, export your SVGs from Adobe Illustrator using the same filenames and aspect ratios.
 ---
 
+Spec-Driven Development
+This repository is set up with [GitHub Spec Kit](https://github.com/github/spec-kit) and its GitHub Copilot integration. Project principles live in `.specify/memory/constitution.md`; the generated Copilot skills are under `.github/skills/`.
+
+For a feature, run these skills one at a time in Copilot Chat and review each result before continuing:
+1. `/speckit-specify` — describe the feature and acceptance criteria.
+2. `/speckit-plan` — plan against the existing vanilla, offline-first app.
+3. `/speckit-tasks` — create implementation tasks.
+4. `/speckit-implement` — implement the reviewed tasks.
+5. `/speckit-converge` — check the result against the spec and add any remaining tasks.
+
+Use `/speckit-clarify` before planning when requirements are ambiguous. `/speckit-analyze` can check the spec, plan, and tasks for inconsistencies before implementation.
+---
+
 License
 This is an unofficial fan-made scorekeeping and companion utility for *Fill or Bust!*. All game rules and card concepts belong to their respective copyright holders.
 
