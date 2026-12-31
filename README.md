@@ -8,7 +8,8 @@ A static, offline-first scorecard for tracking a physical game of Fill or Bust!.
 - Enter a 5,000- or 10,000-point target, or set a custom target in thousands.
 - Configure Show-Down, Add to Fill, Must Bust! Penalty, and Vengeance variants.
 - Record physical cards and legal scoring sets; track Fills, points at risk, banking, Busts, and card effects.
-- Review the leaderboard and card counter, including per-player statistics and card totals.
+- Keep the active turn, card, score state, and controls on a compact play surface, with the leaderboard, card counter, and turn details available on demand.
+- Review per-player statistics and card totals without permanently reducing the active play area.
 - Undo recent actions, return to the previous player's turn, and resume the active game after reload.
 - Install as a PWA and continue using the app offline after the static assets have been cached.
 

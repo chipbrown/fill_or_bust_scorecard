@@ -15,7 +15,7 @@ Preserve the single-page, static-hostable PWA using browser-native HTML, CSS, an
 Treat scoring, card and dice behavior, rule variants, turn history, undo, and persisted player/game data as compatibility-sensitive. Specs must cover relevant edge cases, and changes must preserve existing behavior unless explicitly specified and approved.
 
 ### V. Design for Real Play
-Preserve the responsive phone and tablet experience and minimize unnecessary scrolling during gameplay. Keep touch and keyboard interactions clear, and account for accessibility and reduced-motion preferences when changing UI behavior.
+Preserve the responsive phone and tablet experience and minimize unnecessary scrolling during gameplay. Keep touch and keyboard interactions clear, and account for accessibility and reduced-motion preferences when changing UI behavior. Button text should be as abbreviated as possible
 
 ### VI. Verify Proportionately
 Use existing project checks when available. For behavior changes, verify the acceptance criteria and affected gameplay paths, including relevant rules, undo, and persistence. When no automated check covers a path, perform a focused browser smoke test; do not add tooling solely to satisfy a process step.

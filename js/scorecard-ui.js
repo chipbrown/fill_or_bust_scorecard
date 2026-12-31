@@ -29,73 +29,66 @@ const RULES = [
   ["teamPlayVengeance5000", "Team Play Vengeance 5000", "Use a 5,000-point penalty for Vengeance."],
 ];
 
-export function renderSetup({ players, selectedParticipants, targetThousands, options }) {
+export function renderSetup({ players, selectedParticipants, targetThousands, options, rulesOpen = false }) {
   const sortedPlayers = [...players].sort(
     (a, b) => Number(b.favorite) - Number(a.favorite) || a.name.localeCompare(b.name),
   );
   const selectedIds = new Set(selectedParticipants.filter((participant) => participant.kind === "individual").map((participant) => participant.id));
+  const enabledRules = RULES.filter(([key]) => options[key]).map(([, label]) => label);
   const playerRows = sortedPlayers.length
     ? sortedPlayers.map((player) => `
-      <div class="player-row ${selectedIds.has(player.id) ? "selected" : ""}">
+      <div class="player-row player-choice ${selectedIds.has(player.id) ? "selected" : ""}">
         <button class="star-button" type="button" data-action="favorite" data-id="${escapeHtml(player.id)}" aria-pressed="${player.favorite}" aria-label="${player.favorite ? "Remove" : "Mark"} ${escapeHtml(player.name)} as favorite">${player.favorite ? "★" : "☆"}</button>
         <span class="player-name">${escapeHtml(player.name)}</span>
-        <button class="button" type="button" data-action="toggle-player" data-id="${escapeHtml(player.id)}">${selectedIds.has(player.id) ? "Remove" : "Add"}</button>
+        <button class="compact-button" type="button" data-action="toggle-player" data-id="${escapeHtml(player.id)}">${selectedIds.has(player.id) ? "Remove" : "Add"}</button>
       </div>`).join("")
-    : '<p class="empty-state">Add players to build your saved player list.</p>';
+    : '<p class="empty-state">No saved players yet.</p>';
 
   const selectedRows = selectedParticipants.length
     ? selectedParticipants.map((participant, index) => `
-      <div class="player-row" draggable="true" data-order-index="${index}" data-participant-id="${escapeHtml(participant.id)}">
-        <span aria-hidden="true">☰</span>
-        <span class="player-name">${escapeHtml(participant.name)}${participant.kind === "team" ? " (Team)" : ""}</span>
+      <div class="player-row order-row" draggable="true" data-order-index="${index}" data-participant-id="${escapeHtml(participant.id)}">
+        <span class="drag-handle" aria-hidden="true">☰</span>
+        <span class="player-name">${escapeHtml(participant.name)}${participant.kind === "team" ? " · Team" : ""}</span>
         <span class="order-controls">
-          <button type="button" data-action="move-participant" data-index="${index}" data-direction="-1" aria-label="Move ${escapeHtml(participant.name)} up" ${index === 0 ? "disabled" : ""}>↑</button>
-          <button type="button" data-action="move-participant" data-index="${index}" data-direction="1" aria-label="Move ${escapeHtml(participant.name)} down" ${index === selectedParticipants.length - 1 ? "disabled" : ""}>↓</button>
+          <button type="button" data-action="move-participant" data-index="${index}" data-direction="-1" aria-label="Move ${escapeHtml(participant.name)} earlier" ${index === 0 ? "disabled" : ""}>↑</button>
+          <button type="button" data-action="move-participant" data-index="${index}" data-direction="1" aria-label="Move ${escapeHtml(participant.name)} later" ${index === selectedParticipants.length - 1 ? "disabled" : ""}>↓</button>
         </span>
         <button class="icon-button" type="button" data-action="remove-participant" data-index="${index}" aria-label="Remove ${escapeHtml(participant.name)}">×</button>
       </div>`).join("")
-    : '<p class="empty-state">Select at least two players or add a team.</p>';
+    : '<p class="empty-state">Add at least two players or teams.</p>';
 
   return `
-    <section class="hero">
-      <h1>Keep the score. Keep the game moving.</h1>
-      <p>Set up a manual Score Card game. You roll the physical dice and draw the cards; this scorecard tracks the rules, points, and turns.</p>
-    </section>
-    <section class="panel">
-      <div class="section-title"><h2>New game</h2><span class="muted">Manual Score Card</span></div>
-      <div class="setup-columns spacer">
-        <section>
-          <h3>Players and teams</h3>
-          <div class="field">
-            <label for="new-player-name">Add a saved player</label>
-            <div class="inline-actions">
-              <input id="new-player-name" type="text" maxlength="60" autocomplete="off" placeholder="Player name" />
-              <button class="button button-dark" type="button" data-action="add-player">Add player</button>
-            </div>
+    <section class="setup-panel panel">
+      <div class="setup-heading">
+        <div><span class="eyebrow">Manual Score Card</span><h1>New game</h1></div>
+        <div class="target-quick field">
+          <label for="target-thousands">Target</label>
+          <div class="target-input"><input id="target-thousands" type="number" min="0.1" step="0.1" value="${escapeHtml(targetThousands)}" aria-describedby="target-unit" /><span id="target-unit">k</span></div>
+        </div>
+      </div>
+      <div class="setup-columns">
+        <section class="setup-section">
+          <div class="section-title"><h2>Players</h2><span class="count-label">${players.length} saved</span></div>
+          <div class="add-person-grid">
+            <label class="visually-hidden" for="new-player-name">New saved player</label>
+            <input id="new-player-name" type="text" maxlength="60" autocomplete="off" placeholder="New player" />
+            <button class="button button-dark" type="button" data-action="add-player">Add</button>
+            <label class="visually-hidden" for="new-team-name">Team for this game</label>
+            <input id="new-team-name" type="text" maxlength="60" autocomplete="off" placeholder="Team name" />
+            <button class="button" type="button" data-action="add-team">Team</button>
           </div>
-          <div class="field spacer">
-            <label for="new-team-name">Add a team for this game</label>
-            <div class="inline-actions">
-              <input id="new-team-name" type="text" maxlength="60" autocomplete="off" placeholder="Team name" />
-              <button class="button" type="button" data-action="add-team">Add team</button>
-            </div>
-          </div>
-          <h3 class="spacer">Saved players</h3>
-          <div class="player-list">${playerRows}</div>
+          <div class="player-list saved-player-list">${playerRows}</div>
         </section>
-        <section>
-          <h3>Play order <span class="muted">(${selectedParticipants.length} selected)</span></h3>
-          <p class="field-help">Drag participants to reorder, or use the arrow buttons.</p>
+        <section class="setup-section play-order-section">
+          <div class="section-title"><h2>Play order</h2><span class="count-label">${selectedParticipants.length} selected</span></div>
           <div class="player-list" id="participant-order">${selectedRows}</div>
-          <div class="field spacer">
-            <label for="target-thousands">Target score (thousands)</label>
-            <input id="target-thousands" type="number" min="0.1" step="0.1" value="${escapeHtml(targetThousands)}" />
-            <span class="field-help">For example, 3.5 means 3,500 points. Default: 10,000.</span>
-          </div>
         </section>
       </div>
-      <div class="spacer">
-        <h3>Agreed rule options</h3>
+      <details class="rules-disclosure" data-disclosure="rules" ${rulesOpen ? "open" : ""}>
+        <summary>
+          <span><strong>Optional rules</strong><small>${enabledRules.length ? escapeHtml(enabledRules.join(" · ")) : "Defaults only"}</small></span>
+          <span class="count-label">${enabledRules.length} on</span>
+        </summary>
         <div class="option-list">
           ${RULES.map(([key, label, description]) => `
             <label class="option-row">
@@ -103,88 +96,77 @@ export function renderSetup({ players, selectedParticipants, targetThousands, op
               <span class="option-copy"><strong>${label}</strong><span class="field-help">${description}</span></span>
             </label>`).join("")}
         </div>
-      </div>
-      <div class="button-row spacer">
-        <button class="button button-primary" type="button" data-action="start-game" ${selectedParticipants.length < 2 ? "disabled" : ""}>Start game</button>
-        <span class="muted">At least two participants are required.</span>
+      </details>
+      <div class="setup-actions">
+        <button class="button button-primary start-button" type="button" data-action="start-game" ${selectedParticipants.length < 2 ? "disabled" : ""}>Start</button>
+        <span class="muted">${selectedParticipants.length < 2 ? "Choose at least 2" : `${selectedParticipants.length} ready · ${formatPoints(Math.round(Number(targetThousands) * 1000))} target`}</span>
       </div>
     </section>`;
 }
 
 function renderCardPicker() {
   return `
-    <section class="panel">
-      <h2>Draw a card</h2>
-      <p class="muted">Choose the physical card drawn for this turn.</p>
+    <section class="turn-step card-picker" aria-labelledby="draw-card-heading">
+      <div class="step-heading"><h2 id="draw-card-heading">Draw card</h2><span class="muted">Choose physical card</span></div>
       <div class="card-grid">
         ${Object.entries(CARD_LABELS).map(([type, label]) => `
           <button class="card-choice" type="button" data-action="select-card" data-card="${type}" aria-label="Select ${label}">
             <img src="${cardImage(type)}" alt="" />
             <strong>${label}</strong>
-            <small>${CARD_TOTALS[type]} in deck</small>
+            <small>${CARD_TOTALS[type]}</small>
           </button>`).join("")}
       </div>
     </section>`;
 }
 
 function renderPendingSets(turn) {
-  if (!turn.pendingSets.length) return '<div class="dice-row"><span class="muted">No scoring sets entered for this throw.</span></div>';
+  if (!turn.pendingSets.length) {
+    return '<div class="dice-row empty-dice-row"><span class="muted">No dice entered</span></div>';
+  }
   return `
     <div class="dice-row" aria-label="Scoring sets entered for this throw">
       ${turn.pendingSets.map((set, index) => `
         <span class="score-set">
           ${set.values.map((value) => `<img src="${cardImageForDie(value)}" alt="${value}" />`).join("")}
-          <b>${set.addToFill ? "Add to Fill" : `${set.values.length} dice`}</b>
-          <button class="icon-button" type="button" data-action="remove-set" data-index="${index}" aria-label="Remove scoring set ${index + 1}">×</button>
+          <b>${set.addToFill ? "A/F" : `${set.values.length}d`}</b>
+          <button class="remove-set-button" type="button" data-action="remove-set" data-index="${index}" aria-label="Remove scoring set ${index + 1}">×</button>
         </span>`).join("")}
     </div>`;
 }
 
-function renderRollHistory(turn) {
-  if (!turn.rolls.length) return "";
-  return `
-    <details class="roll-history">
-      <summary>Recorded throws (${turn.rolls.length})</summary>
-      <ol>
-        ${turn.rolls.map((roll) => `
-          <li>Throw ${roll.number}: ${roll.diceSetAside} dice set aside, ${formatPoints(roll.pointsScored)} points
-            <span class="muted">(${roll.diceRemainingBefore} available)</span>
-          </li>`).join("")}
-      </ol>
-    </details>`;
+function forcedReason(game, turn) {
+  if (turn.currentCard?.type === CARD_TYPES.FILL_1000) return "Fill required";
+  if (turn.currentCard?.type === CARD_TYPES.MUST_BUST) return "Must Bust";
+  if (turn.currentCard?.type === CARD_TYPES.DOUBLE_TROUBLE && turn.currentCard.progress < 2) return `${turn.currentCard.progress}/2 Fills`;
+  if (turn.currentCard?.type === CARD_TYPES.VENGEANCE_2500 && turn.currentCard.accepted && game.options.vengeanceNoQuitters) return "No Quitters";
+  return "";
 }
 
 function renderScoringControls(game, turn) {
   const used = turn.pendingSets.reduce((sum, set) => sum + set.values.length, 0);
   const diceAvailable = turn.diceRemaining - used;
   const choices = legalScoringChoices(diceAvailable, game.options.addToFill);
-  const forced = turn.currentCard?.type === CARD_TYPES.FILL_1000
-    || turn.currentCard?.type === CARD_TYPES.MUST_BUST
-    || (turn.currentCard?.type === CARD_TYPES.DOUBLE_TROUBLE && turn.currentCard.progress < 2)
-    || (turn.currentCard?.type === CARD_TYPES.VENGEANCE_2500 && turn.currentCard.accepted && game.options.vengeanceNoQuitters);
+  const forced = forcedReason(game, turn);
   return `
-    <section class="panel">
-      <div class="roll-status">
-        <span>${turn.diceRemaining} dice available</span>
-        <span>${formatPoints(turn.pointsAtRisk)} points at risk</span>
+    <section class="turn-step scoring-step" aria-labelledby="score-heading">
+      <div class="step-heading">
+        <h2 id="score-heading">Score this roll</h2>
+        <span class="dice-available">${diceAvailable} dice left</span>
       </div>
-      <h2>Enter scoring dice from this throw</h2>
-      <p class="field-help">Choose each legal scoring set, then commit the throw. Combinations must come from this throw.</p>
       ${renderPendingSets(turn)}
-      <div class="score-choice-grid spacer">
+      <div class="score-choice-grid" aria-label="Legal scoring choices">
         ${choices.map((choice) => `
-          <button class="score-choice" type="button" data-action="add-set" data-choice="${choice.id}" aria-label="${choice.label}, ${choice.points} points">
-            <span>${choice.values.map((value) => `<img src="${cardImageForDie(value)}" alt="${value}" width="28" height="28" />`).join("")}</span>
-            <strong>${choice.label}</strong><small>${choice.points} points</small>
+          <button class="score-choice ${choice.values.length === 6 ? "score-choice-straight" : ""}" type="button" data-action="add-set" data-choice="${choice.id}" aria-label="${choice.label}, ${choice.points} points">
+            <span>${choice.values.map((value) => `<img src="${cardImageForDie(value)}" alt="" />`).join("")}</span>
+            <small>${choice.points}</small>
           </button>`).join("")}
       </div>
-      <div class="button-row spacer">
-        <button class="button button-primary" type="button" data-action="commit-roll" ${turn.pendingSets.length === 0 ? "disabled" : ""}>Commit roll</button>
-        <button class="button button-danger" type="button" data-action="bust" ${turn.pendingSets.length > 0 ? "disabled" : ""}>Record Bust</button>
-        <button class="button button-dark" type="button" data-action="stop" ${canStop(game) ? "" : "disabled"}>Stop and bank</button>
+      <div class="turn-action-row">
+        <button class="button button-primary" type="button" data-action="commit-roll" aria-label="Commit scoring dice and roll" ${turn.pendingSets.length === 0 ? "disabled" : ""}>Roll</button>
+        <button class="button button-dark" type="button" data-action="stop" aria-label="Stop and bank points" ${canStop(game) ? "" : "disabled"}>Stop</button>
+        <button class="button button-danger" type="button" data-action="bust" aria-label="Record Bust" ${turn.pendingSets.length > 0 ? "disabled" : ""}>Bust</button>
       </div>
-      ${forced ? '<p class="field-help">This card requires continued rolling; Stop is unavailable.</p>' : ""}
-      ${renderRollHistory(turn)}
+      ${forced ? `<p class="constraint-note">${escapeHtml(forced)} · Stop unavailable</p>` : ""}
     </section>`;
 }
 
@@ -192,35 +174,32 @@ function renderCardStatus(turn) {
   const card = turn.currentCard;
   if (!card) return "";
   let description = "";
-  if (card.type === CARD_TYPES.DOUBLE_TROUBLE) description = `${card.progress} of 2 Fills completed.`;
-  if (card.type === CARD_TYPES.MUST_BUST) description = "Keep rolling and scoring until a Bust.";
-  if (card.type === CARD_TYPES.FILL_1000) description = "Fill all six dice to earn the 1,000-point bonus.";
-  if (card.type === CARD_TYPES.VENGEANCE_2500) description = card.accepted ? "Vengeance accepted." : "Resolve the Vengeance decision.";
+  if (card.type === CARD_TYPES.DOUBLE_TROUBLE) description = `${card.progress}/2 Fills`;
+  if (card.type === CARD_TYPES.MUST_BUST) description = "Roll to Bust";
+  if (card.type === CARD_TYPES.FILL_1000) description = "Fill required";
+  if (card.type === CARD_TYPES.VENGEANCE_2500) description = card.accepted ? "Accepted" : "Decision pending";
   return `
-    <section class="game-card" aria-label="Current card: ${CARD_LABELS[card.type]}">
-      <img src="${cardImage(card.type)}" alt="${CARD_LABELS[card.type]}" />
-      <strong>${CARD_LABELS[card.type]}</strong>
-      ${description ? `<span class="muted">${description}</span>` : ""}
-    </section>`;
+    <div class="active-card" aria-label="Current card: ${CARD_LABELS[card.type]}">
+      <img src="${cardImage(card.type)}" alt="" />
+      <span><strong>${CARD_LABELS[card.type]}</strong>${description ? `<small>${escapeHtml(description)}</small>` : ""}</span>
+    </div>`;
 }
 
 function renderTurn(game) {
   const turn = game.currentTurn;
   if (turn.status === "awaiting-card") return renderCardPicker();
   if (turn.status === "resolving-card") {
-    return '<section class="panel"><h2>Resolve Vengeance</h2><p>Choose whether to accept or replace the card in the open dialog.</p></section>';
+    return `${renderCardStatus(turn)}<section class="turn-step resolving-step"><h2>Resolve Vengeance</h2><p class="muted">Choose in the open dialog.</p></section>`;
   }
   const cardPanel = renderCardStatus(turn);
   if (turn.status === "fill-complete") {
     return `${cardPanel}
-      <section class="panel">
-        <div class="roll-status"><span>Fill complete</span><span>${formatPoints(turn.pointsAtRisk)} points at risk</span></div>
-        <p>All six dice have been used. You may bank the points or draw the next card when permitted.</p>
-        <div class="button-row">
-          <button class="button button-dark" type="button" data-action="stop">Stop and bank</button>
-          <button class="button button-primary" type="button" data-action="new-card">Draw next card</button>
+      <section class="turn-step fill-step">
+        <div><span class="eyebrow">Fill complete</span><strong>${formatPoints(turn.pointsAtRisk)} at risk</strong></div>
+        <div class="turn-action-row">
+          <button class="button button-dark" type="button" data-action="stop" aria-label="Stop and bank points">Stop</button>
+          <button class="button button-primary" type="button" data-action="new-card">Next card</button>
         </div>
-        ${renderRollHistory(turn)}
       </section>`;
   }
   return `${cardPanel}${renderScoringControls(game, turn)}`;
@@ -230,107 +209,137 @@ export function renderActiveGame(game) {
   if (game.status === "complete") {
     const winner = game.participants.find((participant) => participant.id === game.winnerId);
     return `
-      <section class="hero"><h1>Game complete</h1><p>${winner ? `${escapeHtml(winner.name)} wins with ${formatPoints(winner.score)} points.` : "The game is complete."}</p></section>
-      <section class="panel"><h2>Final scores</h2>${renderRankList(game, false)}<div class="button-row spacer"><button class="button button-primary" type="button" data-action="new-game">Set up another game</button></div></section>`;
+      <section class="play-surface complete-surface">
+        <div class="complete-heading"><span class="eyebrow">Game complete</span><h1>${winner ? escapeHtml(winner.name) : "Final scores"}</h1><strong>${winner ? `${formatPoints(winner.score)} points` : ""}</strong></div>
+        ${renderRankList(game, false)}
+        <button class="button button-primary" type="button" data-action="new-game">New game</button>
+      </section>`;
   }
 
   const participant = currentParticipant(game);
   const turn = game.currentTurn;
   const position = game.currentParticipantIndex + 1;
-  const statusLabel = game.status === "showdown" ? "Show-Down" : "In progress";
+  const statusLabel = game.status === "showdown"
+    ? `Show-Down · ${game.showdownRemaining.length} left`
+    : `Target ${formatPoints(game.target)}`;
+  const canReturn = game.undoHistory.some(
+    (entry) => entry.snapshot.currentTurn && entry.snapshot.currentTurn.participantId !== turn.participantId,
+  );
   return `
-    <section class="panel">
-      <div class="game-topline">
-        <div>
-          <span class="muted">${statusLabel} · Target ${formatPoints(game.target)}</span>
-          <h1 class="current-player">${escapeHtml(participant.name)}'s turn</h1>
-          <span class="muted">Player ${position} of ${game.participants.length}</span>
+    <section class="play-surface">
+      <header class="turn-header">
+        <div class="player-turn">
+          <span class="eyebrow">${statusLabel} · ${position}/${game.participants.length}</span>
+          <h1 class="current-player">${escapeHtml(participant.name)}</h1>
         </div>
-        <div class="score-strip">
-          <div class="score-box"><span>Banked score</span><strong>${formatPoints(participant.score)}</strong></div>
-          <div class="score-box"><span>Points at risk</span><strong>${formatPoints(turn.pointsAtRisk)}</strong></div>
+        <div class="score-strip" aria-label="Current scores">
+          <div class="score-box"><span>Banked</span><strong>${formatPoints(participant.score)}</strong></div>
+          <div class="score-box at-risk"><span>At risk</span><strong>${formatPoints(turn.pointsAtRisk)}</strong></div>
         </div>
-      </div>
-      <div class="button-row">
-        <button class="button" type="button" data-action="undo" ${game.undoHistory.length ? "" : "disabled"}>Undo</button>
-        <button class="button" type="button" data-action="previous-turn" ${game.undoHistory.some((entry) => entry.snapshot.currentTurn && entry.snapshot.currentTurn.participantId !== turn.participantId) ? "" : "disabled"}>Previous player's turn</button>
-      </div>
-    </section>
-    <div class="game-columns spacer">
-      <div>${renderTurn(game)}</div>
-      <section class="panel">
-        <h2>Turn summary</h2>
-        <p><strong>${turn.cardSequence.length}</strong> card${turn.cardSequence.length === 1 ? "" : "s"} recorded · <strong>${turn.rolls.length}</strong> throw${turn.rolls.length === 1 ? "" : "s"}</p>
-        <ol class="turn-cards">${turn.cardSequence.map((card) => `<li>${escapeHtml(CARD_LABELS[card.type])} — ${escapeHtml(card.status)}</li>`).join("")}</ol>
-        ${game.status === "showdown" ? `<p class="warning">Show-Down: ${game.showdownRemaining.length} final turn${game.showdownRemaining.length === 1 ? "" : "s"} remaining.</p>` : ""}
-      </section>
-    </div>`;
+        <div class="turn-recovery">
+          <button class="icon-button" type="button" data-action="undo" aria-label="Undo most recent action" ${game.undoHistory.length ? "" : "disabled"}>↶</button>
+          <button class="icon-button" type="button" data-action="previous-turn" aria-label="Return to previous player's turn" ${canReturn ? "" : "disabled"}>↤</button>
+        </div>
+      </header>
+      <div class="turn-body">${renderTurn(game)}</div>
+    </section>`;
 }
 
-function renderRankList(game, includeStats = true) {
+function renderStats(participant, highScore, target) {
+  return `
+    <dl class="stats-grid">
+      <div><dt>To tie</dt><dd>${formatPoints(Math.max(0, highScore - participant.score))}</dd></div>
+      <div><dt>To win</dt><dd>${formatPoints(Math.max(0, target - participant.score))}</dd></div>
+      <div><dt>Lost</dt><dd>${formatPoints(participant.stats.pointsLost)}</dd></div>
+      <div><dt>Risk</dt><dd>${formatPoints(participant.stats.pushYourLuck)}</dd></div>
+      <div><dt>Fills</dt><dd>${participant.stats.fills}</dd></div>
+      <div><dt>No Dice</dt><dd>${participant.stats.noDice}</dd></div>
+      <div><dt>V. served</dt><dd>${participant.stats.vengeanceServed}</dd></div>
+      <div><dt>V. received</dt><dd>${participant.stats.vengeanceReceived}${participant.stats.vengeanceFrom.length ? ` (${escapeHtml(participant.stats.vengeanceFrom.join(", "))})` : ""}</dd></div>
+      ${Object.entries(CARD_LABELS).map(([type, label]) => `<div><dt>${label}</dt><dd>${participant.stats.cardsFilled[type]}/${CARD_TOTALS[type]}</dd></div>`).join("")}
+    </dl>`;
+}
+
+function renderRankList(game, includeStats = true, expandedParticipants = new Set()) {
   const sorted = [...game.participants].sort((a, b) => b.score - a.score || a.position - b.position);
   const highScore = sorted[0]?.score || 0;
   return `
     <ol class="rank-list">
-      ${sorted.map((participant, index) => `
+      ${sorted.map((participant, index) => {
+        const expanded = expandedParticipants.has(participant.id);
+        return `
         <li class="rank-item ${game.currentTurn?.participantId === participant.id ? "current" : ""}">
           <div class="rank-main">
-            <span class="rank-number">#${index + 1}</span>
+            <span class="rank-number">${index + 1}</span>
             <span class="rank-name">${escapeHtml(participant.name)}</span>
             <span class="rank-score">${formatPoints(participant.score)}</span>
           </div>
           ${includeStats ? `
-            <dl class="stats-grid">
-              <div><dt>To tie</dt><dd>${formatPoints(Math.max(0, highScore - participant.score))}</dd></div>
-              <div><dt>To win</dt><dd>${formatPoints(Math.max(0, game.target - participant.score))}</dd></div>
-              <div><dt>Points lost</dt><dd>${formatPoints(participant.stats.pointsLost)}</dd></div>
-              <div><dt>Push your luck</dt><dd>${formatPoints(participant.stats.pushYourLuck)}</dd></div>
-              <div><dt>Fills</dt><dd>${participant.stats.fills}</dd></div>
-              <div><dt>No Dice</dt><dd>${participant.stats.noDice}</dd></div>
-              <div><dt>Vengeance served</dt><dd>${participant.stats.vengeanceServed}</dd></div>
-              <div><dt>Vengeance received</dt><dd>${participant.stats.vengeanceReceived}${participant.stats.vengeanceFrom.length ? ` (${escapeHtml(participant.stats.vengeanceFrom.join(", "))})` : ""}</dd></div>
-              ${Object.entries(CARD_LABELS).map(([type, label]) => `<div><dt>${label}</dt><dd>${participant.stats.cardsFilled[type]}/${CARD_TOTALS[type]}</dd></div>`).join("")}
-            </dl>` : ""}
-        </li>`).join("")}
+            <details class="rank-details" data-participant-details="${escapeHtml(participant.id)}" ${expanded ? "open" : ""}>
+              <summary>Stats<span aria-hidden="true">⌄</span></summary>
+              ${renderStats(participant, highScore, game.target)}
+            </details>` : ""}
+        </li>`;
+      }).join("")}
     </ol>`;
 }
 
-export function renderLeaderboard(game) {
+function panelHeading(title, summary, toggleId) {
   return `
-    <div class="panel-heading"><h2>Leaderboard</h2><span class="muted">Target ${formatPoints(game.target)}</span></div>
-    ${renderRankList(game)}`;
+    <div class="panel-heading">
+      <div><span class="eyebrow">Game</span><h2>${title}</h2>${summary ? `<span class="muted">${summary}</span>` : ""}</div>
+      <button class="icon-button panel-close" type="button" data-action="close-panel" data-panel="${toggleId}" aria-label="Close ${title.toLocaleLowerCase()}">×</button>
+    </div>`;
+}
+
+export function renderLeaderboard(game, expandedParticipants = new Set()) {
+  return `${panelHeading("Leaderboard", `Target ${formatPoints(game.target)}`, "leaderboard-panel")}${renderRankList(game, true, expandedParticipants)}`;
 }
 
 export function renderCardCounter(game) {
+  const played = Object.values(game.deck.played).reduce((sum, count) => sum + count, 0);
+  const remaining = Object.values(game.deck.remaining).reduce((sum, count) => sum + count, 0);
   return `
-    <div class="panel-heading"><h2>Card counter</h2><button class="button" type="button" data-action="shuffle-deck">Record shuffle</button></div>
-    <p class="muted">Shuffle ${game.deck.shuffleCount} · Total deck: 54 cards</p>
+    ${panelHeading("Cards", `Shuffle ${game.deck.shuffleCount} · ${remaining} left`, "counter-panel")}
     ${game.deck.mismatch ? `<p class="warning" role="alert">${escapeHtml(game.deck.mismatch.message)}</p>` : ""}
     <table class="counter-table">
-      <thead><tr><th>Card</th><th>Total</th><th>Played</th><th>Left</th></tr></thead>
+      <thead><tr><th>Card</th><th>T/P/L</th></tr></thead>
       <tbody>
         ${Object.entries(CARD_LABELS).map(([type, label]) => `
-          <tr><th scope="row"><span class="counter-card"><img src="${cardImage(type)}" alt="" />${label}</span></th><td>${game.deck.totals[type]}</td><td>${game.deck.played[type]}</td><td>${game.deck.remaining[type]}</td></tr>`).join("")}
-        <tr><th scope="row">All cards</th><td>54</td><td>${Object.values(game.deck.played).reduce((sum, count) => sum + count, 0)}</td><td>${Object.values(game.deck.remaining).reduce((sum, count) => sum + count, 0)}</td></tr>
+          <tr><th scope="row"><span class="counter-card"><img src="${cardImage(type)}" alt="" />${label}</span></th><td>${game.deck.totals[type]}/${game.deck.played[type]}/${game.deck.remaining[type]}</td></tr>`).join("")}
+        <tr><th scope="row">Total</th><td>54/${played}/${remaining}</td></tr>
       </tbody>
-    </table>`;
+    </table>
+    <button class="button full-width" type="button" data-action="shuffle-deck">Record shuffle</button>`;
+}
+
+export function renderGameDetails(game) {
+  const turn = game.currentTurn;
+  const optionLabels = RULES.filter(([key]) => game.options[key]).map(([, label]) => label);
+  return `
+    ${panelHeading("Turn details", `${turn.cardSequence.length} cards · ${turn.rolls.length} throws`, "details-panel")}
+    <section class="detail-section">
+      <h3>Cards this turn</h3>
+      ${turn.cardSequence.length
+        ? `<ol class="turn-cards">${turn.cardSequence.map((card) => `<li>${escapeHtml(CARD_LABELS[card.type])} · ${escapeHtml(card.status)}</li>`).join("")}</ol>`
+        : '<p class="muted">None yet.</p>'}
+    </section>
+    <details class="detail-disclosure" open>
+      <summary>Recorded throws</summary>
+      ${turn.rolls.length
+        ? `<ol class="roll-list">${turn.rolls.map((roll) => `<li>#${roll.number}: ${roll.diceSetAside} dice · ${formatPoints(roll.pointsScored)} pts</li>`).join("")}</ol>`
+        : '<p class="muted">No throws recorded.</p>'}
+    </details>
+    <details class="detail-disclosure">
+      <summary>Game options</summary>
+      <p class="muted">${optionLabels.length ? optionLabels.map(escapeHtml).join(" · ") : "Default base rules"}</p>
+    </details>
+    <details class="detail-disclosure">
+      <summary>Counter key</summary>
+      <p class="muted">Total / Played / Left</p>
+    </details>`;
 }
 
 export function getScoringChoice(choiceId, diceAvailable, addToFill) {
   return legalScoringChoices(diceAvailable, addToFill).find((choice) => choice.id === choiceId);
-}
-
-export function setPanelVisibility(gameActive) {
-  const leaderboard = document.querySelector("#leaderboard-panel");
-  const counter = document.querySelector("#counter-panel");
-  const desktop = globalThis.matchMedia("(min-width: 1050px)").matches;
-  const tabletLandscape = !desktop && globalThis.matchMedia("(min-width: 850px) and (orientation: landscape)").matches;
-  for (const [panel, buttonId] of [[leaderboard, "leaderboard-toggle"], [counter, "counter-toggle"]]) {
-    const button = document.getElementById(buttonId);
-    const alwaysOpen = desktop || (tabletLandscape && panel === leaderboard);
-    const open = alwaysOpen || button.getAttribute("aria-expanded") === "true";
-    panel.hidden = !gameActive || !open;
-    button.hidden = !gameActive || desktop || (tabletLandscape && panel === leaderboard);
-    button.setAttribute("aria-expanded", String(open));
-  }
 }

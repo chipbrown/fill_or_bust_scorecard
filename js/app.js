@@ -19,15 +19,17 @@ import {
   getScoringChoice,
   renderActiveGame,
   renderCardCounter,
+  renderGameDetails,
   renderLeaderboard,
   renderSetup,
-  setPanelVisibility,
-} from "./scorecard-ui.js";
+} from "./scorecard-ui.js?v=17";
 
 const main = document.querySelector("#app-main");
 const appGrid = document.querySelector("#app-grid");
 const leaderboardPanel = document.querySelector("#leaderboard-panel");
 const counterPanel = document.querySelector("#counter-panel");
+const detailsPanel = document.querySelector("#details-panel");
+const panelBackdrop = document.querySelector("#panel-backdrop");
 const toast = document.querySelector("#toast");
 const announcement = document.querySelector("#announcement");
 const dialog = document.querySelector("#card-dialog");
@@ -58,6 +60,12 @@ const app = {
   selectedParticipants: savedState.game
     ? savedState.game.participants.map(({ id, name, kind }) => ({ id, name, kind }))
     : [],
+  ui: {
+    openPanel: null,
+    panelTrigger: null,
+    rulesOpen: false,
+    expandedParticipants: new Set(),
+  },
 };
 
 function showToast(message, isError = false) {
@@ -127,14 +135,59 @@ function restoreFocus(snapshot) {
   (target || main).focus({ preventScroll: true });
 }
 
+function responsiveMode() {
+  return {
+    tabletLeaderboard: globalThis.matchMedia("(min-width: 850px) and (orientation: landscape)").matches,
+  };
+}
+
+function setPanelVisibility(gameActive) {
+  const { tabletLeaderboard } = responsiveMode();
+  const panels = [
+    [leaderboardPanel, "leaderboard-toggle"],
+    [counterPanel, "counter-toggle"],
+    [detailsPanel, "details-toggle"],
+  ];
+  for (const [panel, buttonId] of panels) {
+    const button = document.getElementById(buttonId);
+    const alwaysOpen = tabletLeaderboard && panel === leaderboardPanel;
+    const open = alwaysOpen || app.ui.openPanel === panel.id;
+    panel.hidden = !gameActive || !open;
+    button.hidden = !gameActive || alwaysOpen;
+    button.setAttribute("aria-expanded", String(open));
+  }
+  const overlayOpen = Boolean(gameActive && app.ui.openPanel && !(tabletLeaderboard && app.ui.openPanel === "leaderboard-panel"));
+  panelBackdrop.hidden = !overlayOpen;
+  main.inert = overlayOpen;
+  document.body.classList.toggle("panel-open", overlayOpen);
+}
+
+function closePanel({ restore = true } = {}) {
+  app.ui.openPanel = null;
+  setPanelVisibility(Boolean(app.savedState.game));
+  if (restore) app.ui.panelTrigger?.focus({ preventScroll: true });
+  app.ui.panelTrigger = null;
+}
+
+function openPanel(panelId, trigger) {
+  app.ui.openPanel = panelId;
+  app.ui.panelTrigger = trigger;
+  setPanelVisibility(Boolean(app.savedState.game));
+  const panel = document.getElementById(panelId);
+  panel?.focus({ preventScroll: true });
+}
+
 function refreshPanels() {
   const game = app.savedState.game;
   if (game) {
-    leaderboardPanel.innerHTML = renderLeaderboard(game);
+    leaderboardPanel.innerHTML = renderLeaderboard(game, app.ui.expandedParticipants);
     counterPanel.innerHTML = renderCardCounter(game);
+    detailsPanel.innerHTML = renderGameDetails(game);
   } else {
     leaderboardPanel.replaceChildren();
     counterPanel.replaceChildren();
+    detailsPanel.replaceChildren();
+    app.ui.openPanel = null;
   }
   setPanelVisibility(Boolean(game));
 }
@@ -153,6 +206,7 @@ function render() {
         selectedParticipants: app.selectedParticipants,
         targetThousands: app.savedState.targetThousands,
         options: app.savedState.options,
+        rulesOpen: app.ui.rulesOpen,
       }));
   refreshPanels();
   restoreFocus(focusSnapshot);
@@ -305,6 +359,7 @@ function runGameAction(action, target) {
     case "new-game":
       app.selectedParticipants = game.participants.map(({ id, name, kind }) => ({ id, name, kind }));
       app.savedState.game = null;
+      closePanel({ restore: false });
       persist();
       render();
       break;
@@ -349,10 +404,11 @@ document.addEventListener("click", (event) => {
     } else if (action === "start-game") {
       startGame();
     } else if (action === "toggle-panel") {
-      const panel = document.getElementById(target.getAttribute("aria-controls"));
-      const expanded = target.getAttribute("aria-expanded") !== "true";
-      target.setAttribute("aria-expanded", String(expanded));
-      panel.hidden = !expanded;
+      const panelId = target.getAttribute("aria-controls");
+      if (app.ui.openPanel === panelId) closePanel();
+      else openPanel(panelId, target);
+    } else if (action === "close-panel") {
+      closePanel();
     } else {
       runGameAction(action, target);
     }
@@ -383,6 +439,16 @@ document.addEventListener("change", (event) => {
   }
 });
 
+document.addEventListener("toggle", (event) => {
+  const disclosure = event.target;
+  if (!(disclosure instanceof HTMLDetailsElement)) return;
+  if (disclosure.dataset.disclosure === "rules") app.ui.rulesOpen = disclosure.open;
+  if (disclosure.dataset.participantDetails) {
+    if (disclosure.open) app.ui.expandedParticipants.add(disclosure.dataset.participantDetails);
+    else app.ui.expandedParticipants.delete(disclosure.dataset.participantDetails);
+  }
+}, true);
+
 document.addEventListener("dragstart", (event) => {
   const row = event.target.closest("[data-order-index]");
   if (!row) return;
@@ -409,7 +475,17 @@ dialog.addEventListener("cancel", (event) => {
   if (app.savedState.game?.currentTurn?.status === "resolving-card") event.preventDefault();
 });
 
-window.addEventListener("resize", refreshPanels);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && app.ui.openPanel) closePanel();
+});
+
+window.addEventListener("resize", () => {
+  if (responsiveMode().tabletLeaderboard && app.ui.openPanel === "leaderboard-panel") {
+    closePanel({ restore: false });
+  } else {
+    setPanelVisibility(Boolean(app.savedState.game));
+  }
+});
 
 render();
 

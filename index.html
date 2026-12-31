@@ -9,7 +9,7 @@
       content="An offline-first scorecard for Fill or Bust!"
     />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=17" />
     <title>Fill or Bust! Scorecard</title>
   </head>
   <body>
@@ -19,11 +19,14 @@
         <span>Fill or Bust!</span>
       </a>
       <div class="header-actions">
-        <button id="leaderboard-toggle" class="quiet-button" type="button" data-action="toggle-panel" aria-expanded="false" aria-controls="leaderboard-panel">
-          Leaderboard
+        <button id="leaderboard-toggle" class="quiet-button header-button" type="button" data-action="toggle-panel" aria-expanded="false" aria-controls="leaderboard-panel">
+          <span aria-hidden="true">≡</span> Scores
         </button>
-        <button id="counter-toggle" class="quiet-button" type="button" data-action="toggle-panel" aria-expanded="false" aria-controls="counter-panel">
-          Card counter
+        <button id="counter-toggle" class="quiet-button header-button" type="button" data-action="toggle-panel" aria-expanded="false" aria-controls="counter-panel">
+          Cards
+        </button>
+        <button id="details-toggle" class="quiet-button header-button" type="button" data-action="toggle-panel" aria-expanded="false" aria-controls="details-panel">
+          Turns
         </button>
       </div>
     </header>
@@ -32,10 +35,12 @@
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <div id="app-grid" class="app-grid">
-      <aside id="leaderboard-panel" class="side-panel leaderboard-panel" aria-label="Leaderboard" hidden></aside>
+      <aside id="leaderboard-panel" class="side-panel leaderboard-panel" aria-label="Leaderboard" tabindex="-1" hidden></aside>
       <main id="app-main" class="app-main" tabindex="-1"></main>
-      <aside id="counter-panel" class="side-panel counter-panel" aria-label="Card counter" hidden></aside>
+      <aside id="counter-panel" class="side-panel counter-panel" aria-label="Card counter" tabindex="-1" hidden></aside>
+      <aside id="details-panel" class="side-panel details-panel" aria-label="Game details" tabindex="-1" hidden></aside>
     </div>
+    <button id="panel-backdrop" class="panel-backdrop" type="button" data-action="close-panel" aria-label="Close side panel" hidden></button>
 
     <dialog id="card-dialog" aria-labelledby="dialog-title">
       <form method="dialog" class="dialog-content">
@@ -46,6 +51,6 @@
       </form>
     </dialog>
 
-    <script type="module" src="./js/app.js"></script>
+    <script type="module" src="./js/app.js?v=17"></script>
   </body>
 </html>

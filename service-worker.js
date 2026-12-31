@@ -1,14 +1,17 @@
-const CACHE_NAME = "fill-or-bust-static-v12";
+const CACHE_NAME = "fill-or-bust-static-v19";
 const APP_FILES = [
   "./",
   "./index.html",
   "./styles.css",
+  "./styles.css?v=17",
   "./manifest.webmanifest",
   "./js/app.js",
+  "./js/app.js?v=17",
   "./js/game-rules.js",
   "./js/game-state.js",
   "./js/persistence.js",
   "./js/scorecard-ui.js",
+  "./js/scorecard-ui.js?v=17",
   "./assets/svg/card-bonus-300.svg",
   "./assets/svg/card-bonus-400.svg",
   "./assets/svg/card-bonus-500.svg",
@@ -29,7 +32,9 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_FILES))
+      .then((cache) =>
+        cache.addAll(APP_FILES.map((path) => new Request(path, { cache: "reload" }))),
+      )
       .then(() => self.skipWaiting()),
   );
 });
@@ -55,8 +60,12 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (event.request.mode === "navigate") {
+    const network = fetch(event.request);
+    const timeout = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error("Navigation network timeout")), 2500);
+    });
     event.respondWith(
-      fetch(event.request).catch(() => caches.match("./index.html")),
+      Promise.race([network, timeout]).catch(() => caches.match("./index.html")),
     );
     return;
   }
