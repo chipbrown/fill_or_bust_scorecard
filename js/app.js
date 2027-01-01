@@ -5,6 +5,7 @@ import {
   commitRoll,
   createGame,
   currentParticipant,
+  endGameEarly,
   removePendingSet,
   resolveVengeance,
   returnToPreviousTurn,
@@ -22,7 +23,7 @@ import {
   renderGameDetails,
   renderLeaderboard,
   renderSetup,
-} from "./scorecard-ui.js?v=17";
+} from "./scorecard-ui.js?v=24";
 
 const main = document.querySelector("#app-main");
 const appGrid = document.querySelector("#app-grid");
@@ -36,6 +37,7 @@ const dialog = document.querySelector("#card-dialog");
 let toastTimer;
 let draggedParticipantIndex = null;
 let persistenceWarning = "";
+let dialogMode = null;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -101,7 +103,7 @@ function captureFocus() {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement)) return null;
   if (active.matches("[data-option]")) return { option: active.dataset.option };
-  if (active.id === "new-player-name" || active.id === "new-team-name" || active.id === "target-thousands") {
+  if (active.id === "new-player-name" || active.id === "target-thousands") {
     return { id: active.id };
   }
   if (!active.dataset.action) return null;
@@ -164,7 +166,7 @@ function setPanelVisibility(gameActive) {
 
 function closePanel({ restore = true } = {}) {
   app.ui.openPanel = null;
-  setPanelVisibility(Boolean(app.savedState.game));
+  setPanelVisibility(Boolean(app.savedState.game && app.savedState.game.status !== "complete"));
   if (restore) app.ui.panelTrigger?.focus({ preventScroll: true });
   app.ui.panelTrigger = null;
 }
@@ -172,7 +174,7 @@ function closePanel({ restore = true } = {}) {
 function openPanel(panelId, trigger) {
   app.ui.openPanel = panelId;
   app.ui.panelTrigger = trigger;
-  setPanelVisibility(Boolean(app.savedState.game));
+  setPanelVisibility(Boolean(app.savedState.game && app.savedState.game.status !== "complete"));
   const panel = document.getElementById(panelId);
   panel?.focus({ preventScroll: true });
 }
@@ -189,13 +191,14 @@ function refreshPanels() {
     detailsPanel.replaceChildren();
     app.ui.openPanel = null;
   }
-  setPanelVisibility(Boolean(game));
+  setPanelVisibility(Boolean(game && game.status !== "complete"));
 }
 
 function render() {
   const focusSnapshot = captureFocus();
   const game = app.savedState.game;
-  appGrid.classList.toggle("game-active", Boolean(game));
+  const gameActive = Boolean(game && game.status !== "complete");
+  appGrid.classList.toggle("game-active", gameActive);
   const warning = persistenceWarning
     ? `<div class="warning storage-warning" role="alert">${escapeHtml(persistenceWarning)}</div>`
     : "";
@@ -223,8 +226,25 @@ function openVengeanceDialog() {
     <p>Accept and attempt to Fill, or discard the card and choose a replacement.</p>`;
   document.querySelector("#dialog-actions").innerHTML = `
     <button class="button button-primary" type="button" data-action="vengeance-accept">Accept Vengeance</button>
-    <button class="button" type="button" data-action="vengeance-decline">Discard and replace</button>`;
+    <button class="button" type="button" data-action="vengeance-decline">Discard and replace</button>
+    <button class="button button-danger" type="button" data-action="end-game">End Game</button>`;
+  dialogMode = "vengeance";
   dialog.showModal();
+}
+
+function openEndGameDialog() {
+  const game = app.savedState.game;
+  if (!game || !["active", "showdown"].includes(game.status)) return;
+  const pointsAtRisk = game.currentTurn?.pointsAtRisk || 0;
+  document.querySelector("#dialog-title").textContent = "End game early?";
+  document.querySelector("#dialog-body").innerHTML = `
+    <p>The game will finish using banked scores only.</p>
+    <p><strong>${pointsAtRisk.toLocaleString()} points at risk</strong> will not count.</p>`;
+  document.querySelector("#dialog-actions").innerHTML = `
+    <button class="button" type="button" data-action="end-game-cancel">Cancel</button>
+    <button class="button button-danger" type="button" data-action="end-game-confirm">End game</button>`;
+  dialogMode = "end-game";
+  if (!dialog.open) dialog.showModal();
 }
 
 function finishAction(result, message) {
@@ -259,24 +279,13 @@ function toggleSavedPlayer(playerId) {
 function addPlayer() {
   const input = document.querySelector("#new-player-name");
   const name = input.value.trim();
-  if (!name) throw new Error("Enter a player name first.");
+  if (!name) throw new Error("Enter a player or team name first.");
   if (app.savedState.players.some((player) => player.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
     throw new Error("A saved player with that name already exists.");
   }
   const player = { id: makeId(), name, favorite: false };
   app.savedState.players.push(player);
   app.selectedParticipants.push({ id: player.id, name: player.name, kind: "individual" });
-  input.value = "";
-}
-
-function addTeam() {
-  const input = document.querySelector("#new-team-name");
-  const name = input.value.trim();
-  if (!name) throw new Error("Enter a team name first.");
-  if (app.selectedParticipants.some((participant) => participant.kind === "team" && participant.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
-    throw new Error("A team with that name is already in this game.");
-  }
-  app.selectedParticipants.push({ id: makeId(), name, kind: "team" });
   input.value = "";
 }
 
@@ -328,7 +337,7 @@ function runGameAction(action, target) {
       const turn = game.currentTurn;
       const used = turn.pendingSets.reduce((sum, set) => sum + set.values.length, 0);
       const choice = getScoringChoice(target.dataset.choice, turn.diceRemaining - used, game.options.addToFill);
-      if (!choice) throw new Error("That scoring choice is no longer available.");
+      if (!choice?.available) throw new Error("That scoring choice is not available.");
       finishAction(addScoringSet(game, choice));
       break;
     }
@@ -386,9 +395,6 @@ document.addEventListener("click", (event) => {
       addPlayer();
       persist();
       render();
-    } else if (action === "add-team") {
-      addTeam();
-      render();
     } else if (action === "remove-participant") {
       app.selectedParticipants.splice(Number(target.dataset.index), 1);
       render();
@@ -409,6 +415,14 @@ document.addEventListener("click", (event) => {
       else openPanel(panelId, target);
     } else if (action === "close-panel") {
       closePanel();
+    } else if (action === "end-game") {
+      openEndGameDialog();
+    } else if (action === "end-game-cancel") {
+      dialog.close();
+    } else if (action === "end-game-confirm") {
+      finishAction(endGameEarly(app.savedState.game), "Game ended early. Final scores shown.");
+      if (dialog.open) dialog.close();
+      closePanel({ restore: false });
     } else {
       runGameAction(action, target);
     }
@@ -472,7 +486,17 @@ document.addEventListener("drop", (event) => {
 });
 
 dialog.addEventListener("cancel", (event) => {
-  if (app.savedState.game?.currentTurn?.status === "resolving-card") event.preventDefault();
+  if (dialogMode === "vengeance" && app.savedState.game?.currentTurn?.status === "resolving-card") {
+    event.preventDefault();
+  }
+});
+
+dialog.addEventListener("close", () => {
+  const previousMode = dialogMode;
+  dialogMode = null;
+  if (previousMode === "end-game" && app.savedState.game?.currentTurn?.status === "resolving-card") {
+    window.requestAnimationFrame(openVengeanceDialog);
+  }
 });
 
 document.addEventListener("keydown", (event) => {
@@ -483,7 +507,7 @@ window.addEventListener("resize", () => {
   if (responsiveMode().tabletLeaderboard && app.ui.openPanel === "leaderboard-panel") {
     closePanel({ restore: false });
   } else {
-    setPanelVisibility(Boolean(app.savedState.game));
+    setPanelVisibility(Boolean(app.savedState.game && app.savedState.game.status !== "complete"));
   }
 });
 

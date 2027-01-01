@@ -70,12 +70,9 @@ export function renderSetup({ players, selectedParticipants, targetThousands, op
         <section class="setup-section">
           <div class="section-title"><h2>Players</h2><span class="count-label">${players.length} saved</span></div>
           <div class="add-person-grid">
-            <label class="visually-hidden" for="new-player-name">New saved player</label>
-            <input id="new-player-name" type="text" maxlength="60" autocomplete="off" placeholder="New player" />
+            <label class="visually-hidden" for="new-player-name">New Player/Team</label>
+            <input id="new-player-name" type="text" maxlength="60" autocomplete="off" placeholder="New Player/Team" />
             <button class="button button-dark" type="button" data-action="add-player">Add</button>
-            <label class="visually-hidden" for="new-team-name">Team for this game</label>
-            <input id="new-team-name" type="text" maxlength="60" autocomplete="off" placeholder="Team name" />
-            <button class="button" type="button" data-action="add-team">Team</button>
           </div>
           <div class="player-list saved-player-list">${playerRows}</div>
         </section>
@@ -111,9 +108,8 @@ function renderCardPicker() {
       <div class="card-grid">
         ${Object.entries(CARD_LABELS).map(([type, label]) => `
           <button class="card-choice" type="button" data-action="select-card" data-card="${type}" aria-label="Select ${label}">
-            <img src="${cardImage(type)}" alt="" />
-            <strong>${label}</strong>
-            <small>${CARD_TOTALS[type]}</small>
+            <span class="card-art"><img src="${cardImage(type)}" alt="" /></span>
+            <span class="card-choice-copy"><strong>${label}</strong><small>${CARD_TOTALS[type]}</small></span>
           </button>`).join("")}
       </div>
     </section>`;
@@ -156,8 +152,8 @@ function renderScoringControls(game, turn) {
       ${renderPendingSets(turn)}
       <div class="score-choice-grid" aria-label="Legal scoring choices">
         ${choices.map((choice) => `
-          <button class="score-choice ${choice.values.length === 6 ? "score-choice-straight" : ""}" type="button" data-action="add-set" data-choice="${choice.id}" aria-label="${choice.label}, ${choice.points} points">
-            <span>${choice.values.map((value) => `<img src="${cardImageForDie(value)}" alt="" />`).join("")}</span>
+          <button class="score-choice score-choice-${choice.values.length} ${choice.values.length === 6 ? "score-choice-straight" : ""}" type="button" data-action="add-set" data-choice="${choice.id}" aria-label="${choice.label}, ${choice.points} points${choice.available ? "" : ", unavailable"}" aria-disabled="${choice.available ? "false" : "true"}" ${choice.available ? "" : "disabled"}>
+            <span class="dice-art">${choice.values.map((value) => `<img src="${cardImageForDie(value)}" alt="" />`).join("")}</span>
             <small>${choice.points}</small>
           </button>`).join("")}
       </div>
@@ -207,10 +203,22 @@ function renderTurn(game) {
 
 export function renderActiveGame(game) {
   if (game.status === "complete") {
-    const winner = game.participants.find((participant) => participant.id === game.winnerId);
+    const maxScore = Math.max(...game.participants.map((participant) => participant.score));
+    const winnerIds = game.winnerIds?.length
+      ? game.winnerIds
+      : game.participants.filter((participant) => participant.score === maxScore).map((participant) => participant.id);
+    const winners = game.participants.filter((participant) => winnerIds.includes(participant.id));
+    const isTie = winners.length > 1;
+    const winnerName = winners.length === 1 ? winners[0].name : "Tie game";
+    const winnerScore = winners.length ? winners[0].score : maxScore;
     return `
       <section class="play-surface complete-surface">
-        <div class="complete-heading"><span class="eyebrow">Game complete</span><h1>${winner ? escapeHtml(winner.name) : "Final scores"}</h1><strong>${winner ? `${formatPoints(winner.score)} points` : ""}</strong></div>
+        <div class="complete-heading">
+          <span class="eyebrow">${game.completionKind === "early" ? "Ended early" : "Game complete"}</span>
+          <h1>${escapeHtml(winnerName)}</h1>
+          <strong>${formatPoints(winnerScore)} points</strong>
+          ${isTie ? `<span class="tie-label">${winners.map((winner) => escapeHtml(winner.name)).join(" · ")}</span>` : ""}
+        </div>
         ${renderRankList(game, false)}
         <button class="button button-primary" type="button" data-action="new-game">New game</button>
       </section>`;
@@ -267,10 +275,12 @@ function renderRankList(game, includeStats = true, expandedParticipants = new Se
     <ol class="rank-list">
       ${sorted.map((participant, index) => {
         const expanded = expandedParticipants.has(participant.id);
+        const placement = 1 + sorted.filter((other) => other.score > participant.score).length;
+        const tied = sorted.filter((other) => other.score === participant.score).length > 1;
         return `
         <li class="rank-item ${game.currentTurn?.participantId === participant.id ? "current" : ""}">
           <div class="rank-main">
-            <span class="rank-number">${index + 1}</span>
+            <span class="rank-number" aria-label="${tied ? `Tied for place ${placement}` : `Place ${placement}`}">${tied ? "T" : ""}${placement}</span>
             <span class="rank-name">${escapeHtml(participant.name)}</span>
             <span class="rank-score">${formatPoints(participant.score)}</span>
           </div>
@@ -316,19 +326,20 @@ export function renderCardCounter(game) {
 export function renderGameDetails(game) {
   const turn = game.currentTurn;
   const optionLabels = RULES.filter(([key]) => game.options[key]).map(([, label]) => label);
+  const canEndEarly = ["active", "showdown"].includes(game.status);
   return `
-    ${panelHeading("Turn details", `${turn.cardSequence.length} cards · ${turn.rolls.length} throws`, "details-panel")}
+    ${panelHeading("Turn details", turn ? `${turn.cardSequence.length} cards · ${turn.rolls.length} throws` : "Game complete", "details-panel")}
     <section class="detail-section">
       <h3>Cards this turn</h3>
-      ${turn.cardSequence.length
+      ${turn?.cardSequence.length
         ? `<ol class="turn-cards">${turn.cardSequence.map((card) => `<li>${escapeHtml(CARD_LABELS[card.type])} · ${escapeHtml(card.status)}</li>`).join("")}</ol>`
-        : '<p class="muted">None yet.</p>'}
+        : '<p class="muted">None.</p>'}
     </section>
     <details class="detail-disclosure" open>
       <summary>Recorded throws</summary>
-      ${turn.rolls.length
+      ${turn?.rolls.length
         ? `<ol class="roll-list">${turn.rolls.map((roll) => `<li>#${roll.number}: ${roll.diceSetAside} dice · ${formatPoints(roll.pointsScored)} pts</li>`).join("")}</ol>`
-        : '<p class="muted">No throws recorded.</p>'}
+        : '<p class="muted">No active throws.</p>'}
     </details>
     <details class="detail-disclosure">
       <summary>Game options</summary>
@@ -337,7 +348,8 @@ export function renderGameDetails(game) {
     <details class="detail-disclosure">
       <summary>Counter key</summary>
       <p class="muted">Total / Played / Left</p>
-    </details>`;
+    </details>
+    ${canEndEarly ? '<button class="button button-danger end-game-button" type="button" data-action="end-game">End Game</button>' : ""}`;
 }
 
 export function getScoringChoice(choiceId, diceAvailable, addToFill) {

@@ -64,12 +64,18 @@ function validateGame(game, checkUndo = true) {
     Array.isArray(game.turnHistory) &&
     Array.isArray(game.undoHistory) &&
     isRecord(game.deck) &&
+    (game.completionKind === undefined || game.completionKind === null || ["normal", "early"].includes(game.completionKind)) &&
+    (game.winnerIds === undefined || (
+      Array.isArray(game.winnerIds) &&
+      game.winnerIds.every((id) => typeof id === "string")
+    )) &&
     (game.status === "complete" || isRecord(game.currentTurn))
   )) return false;
 
   const participantIds = game.participants.map((participant) => participant.id);
   if (
     new Set(participantIds).size !== participantIds.length ||
+    (game.winnerIds && game.winnerIds.some((id) => !participantIds.includes(id))) ||
     !Number.isInteger(game.currentParticipantIndex) ||
     game.currentParticipantIndex < 0 ||
     game.currentParticipantIndex >= game.participants.length ||

@@ -367,7 +367,7 @@ input[type="number"] {
 .play-surface {
   display: flex;
   max-width: 920px;
-  min-height: calc(100dvh - 78px);
+  height: calc(100dvh - 78px);
   flex-direction: column;
   margin: 0 auto;
   overflow: hidden;
@@ -452,14 +452,15 @@ input[type="number"] {
   min-height: 0;
   flex: 1;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: minmax(86px, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 0.4rem;
 }
 
 .card-choice {
   display: grid;
   min-width: 0;
-  min-height: var(--touch);
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
   place-items: center;
   align-content: center;
   gap: 0.18rem;
@@ -467,10 +468,28 @@ input[type="number"] {
   border: 1px solid var(--line);
   border-radius: 9px;
   background: white;
+  overflow: hidden;
   cursor: pointer;
 }
 .card-choice:hover { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
-.card-choice img { width: min(48px, 12vw); height: auto; }
+.card-art {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  place-items: center;
+}
+.card-choice img {
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  aspect-ratio: 7 / 10;
+  object-fit: contain;
+}
+.card-choice-copy { display: grid; min-width: 0; max-width: 100%; justify-items: center; }
 .card-choice strong { max-width: 100%; overflow: hidden; font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
 .card-choice small { color: var(--muted); font-size: 0.66rem; }
 
@@ -545,15 +564,39 @@ input[type="number"] {
   background: white;
   cursor: pointer;
 }
-.score-choice > span { display: flex; align-items: center; justify-content: center; }
-.score-choice img { width: 25px; height: 25px; margin-inline: -1px; }
-.score-choice-straight > span {
+.score-choice .dice-art {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+}
+.score-choice img {
+  width: auto;
+  max-width: min(31px, 38%);
+  height: min(31px, 100%);
+  margin-inline: -1px;
+  object-fit: contain;
+}
+.score-choice-1 img { max-width: 42px; height: 42px; }
+.score-choice-2 img { max-width: 38px; height: 38px; }
+.score-choice-3 img { max-width: min(29px, 33%); }
+.score-choice.score-choice-straight .dice-art {
   display: grid;
   grid-template-columns: repeat(3, auto);
   gap: 0;
 }
+.score-choice-straight img { max-width: 25px; height: 25px; }
 .score-choice small { color: var(--muted); font-size: 0.7rem; font-weight: 800; }
 .score-choice:hover { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+.score-choice:disabled {
+  border-color: #d3d3d3;
+  color: #747474;
+  background: #efefef;
+  opacity: 0.72;
+  filter: grayscale(1);
+}
+.score-choice:disabled:hover { border-color: #d3d3d3; box-shadow: none; }
 
 .turn-action-row {
   display: grid;
@@ -579,6 +622,7 @@ input[type="number"] {
 .fill-step .turn-action-row { width: min(100%, 360px); }
 
 .complete-surface {
+  height: auto;
   min-height: 0;
   padding: 1rem;
   gap: 0.75rem;
@@ -586,6 +630,13 @@ input[type="number"] {
 .complete-heading { text-align: center; }
 .complete-heading h1 { margin: 0.1rem 0; }
 .complete-heading strong { color: var(--red); font-size: 1.2rem; }
+.tie-label {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
 
 /* Secondary surfaces */
 .side-panel {
@@ -671,6 +722,7 @@ input[type="number"] {
   border-top: 1px solid var(--line);
 }
 .detail-disclosure summary { min-height: var(--touch); padding-top: 0.65rem; cursor: pointer; font-weight: 750; }
+.end-game-button { width: 100%; margin-top: 0.9rem; }
 
 .panel-backdrop {
   position: fixed;
@@ -738,9 +790,10 @@ dialog::backdrop { background: rgb(0 0 0 / 58%); }
 @media (max-width: 560px) {
   .brand > span:last-child { font-size: 0.9rem; }
   .header-actions { max-width: 58%; }
-  .header-button { min-width: 42px; padding-inline: 0.45rem; font-size: 0.75rem; }
+  .header-button { min-width: 44px; padding-inline: 0.45rem; font-size: 0.75rem; }
   .app-grid { padding: 0.45rem; }
-  .play-surface { min-height: calc(100dvh - 70px); }
+  .play-surface { height: calc(100dvh - 70px); }
+  .complete-surface { height: auto; }
   .turn-header {
     grid-template-columns: minmax(0, 1fr) auto;
     padding: 0.45rem 0.5rem;
@@ -749,10 +802,17 @@ dialog::backdrop { background: rgb(0 0 0 / 58%); }
   .current-player { font-size: 1.35rem; }
   .turn-recovery { grid-column: 2; grid-row: 1; }
   .turn-body { padding: 0.4rem; }
-  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(75px, 1fr); }
-  .card-choice img { width: 42px; }
-  .score-choice-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(54px, 1fr); }
-  .score-choice img { width: 21px; height: 21px; }
+  .card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+  .card-choice img { max-width: 100%; }
+  .score-choice-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(62px, 1fr); }
+  .score-choice img { max-width: min(29px, 38%); height: min(29px, 100%); }
+  .score-choice-1 img { max-width: 42px; height: 42px; }
+  .score-choice-2 img { max-width: 36px; height: 36px; }
+  .score-choice-3 img { max-width: min(27px, 33%); }
+  .score-choice-straight img { max-width: 24px; height: 24px; }
   .dice-row img { width: 28px; height: 28px; }
   .active-card { min-height: 48px; }
   .active-card img { width: 34px; }
@@ -787,7 +847,8 @@ dialog::backdrop { background: rgb(0 0 0 / 58%); }
     overflow: auto;
   }
   .app-grid.game-active .app-main { grid-column: 2; }
-  .play-surface { min-height: calc(100dvh - 78px); }
+  .play-surface { height: calc(100dvh - 78px); }
+  .complete-surface { height: auto; }
   .counter-panel,
   .details-panel {
     position: fixed;
@@ -804,7 +865,7 @@ dialog::backdrop { background: rgb(0 0 0 / 58%); }
 
 @media (min-width: 1050px) {
   .app-grid.game-active { grid-template-columns: 250px minmax(0, 1fr); }
-  .card-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: minmax(100px, 1fr); }
+  .card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
   .score-choice-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
@@ -813,7 +874,6 @@ dialog::backdrop { background: rgb(0 0 0 / 58%); }
   .panel-backdrop { inset-block-start: 48px; }
   .turn-header { padding-block: 0.35rem; }
   .score-box { padding-block: 0.25rem; }
-  .card-grid { grid-auto-rows: minmax(70px, 1fr); }
   .active-card { min-height: 44px; }
   .dice-row { min-height: 44px; }
   .score-choice-grid { grid-auto-rows: minmax(48px, 1fr); }

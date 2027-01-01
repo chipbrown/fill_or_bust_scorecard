@@ -73,8 +73,8 @@ export function scoreSet(set) {
 
 export function legalScoringChoices(diceAvailable, addToFill) {
   const choices = [
-    { id: "single-1", label: "Single 1", values: [1], points: 100 },
-    { id: "single-5", label: "Single 5", values: [5], points: 50 },
+    { id: "single-1", label: "Single 1", values: [1], points: 100, addToFill: false },
+    { id: "single-5", label: "Single 5", values: [5], points: 50, addToFill: false },
   ];
 
   for (let value = 1; value <= 6; value += 1) {
@@ -83,26 +83,20 @@ export function legalScoringChoices(diceAvailable, addToFill) {
       label: `Three ${value}s`,
       values: [value, value, value],
       points: value === 1 ? 1000 : value * 100,
+      addToFill: false,
     });
   }
 
-  if (diceAvailable === 6) {
-    choices.push({
-      id: "straight",
-      label: "Straight 1–6",
-      values: [1, 2, 3, 4, 5, 6],
-      points: 1500,
-    });
-  }
+  choices.push(
+    { id: "straight", label: "Straight 1–6", values: [1, 2, 3, 4, 5, 6], points: 1500, addToFill: false },
+    { id: "pair-1-4", label: "1 + 4 (Fill)", values: [1, 4], points: 50, addToFill: true },
+    { id: "pair-2-3", label: "2 + 3 (Fill)", values: [2, 3], points: 50, addToFill: true },
+  );
 
-  if (addToFill) {
-    choices.push(
-      { id: "pair-1-4", label: "1 + 4 (Fill)", values: [1, 4], points: 50, addToFill: true },
-      { id: "pair-2-3", label: "2 + 3 (Fill)", values: [2, 3], points: 50, addToFill: true },
-    );
-  }
-
-  return choices.filter((choice) => choice.values.length <= diceAvailable);
+  return choices.map((choice) => ({
+    ...choice,
+    available: choice.values.length <= diceAvailable && (!choice.addToFill || addToFill),
+  }));
 }
 
 export function validateScoringSets(sets, diceAvailable, options) {

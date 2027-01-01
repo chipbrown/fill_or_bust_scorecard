@@ -1,17 +1,17 @@
-const CACHE_NAME = "fill-or-bust-static-v19";
+const CACHE_NAME = "fill-or-bust-static-v24";
 const APP_FILES = [
   "./",
   "./index.html",
   "./styles.css",
-  "./styles.css?v=17",
+  "./styles.css?v=24",
   "./manifest.webmanifest",
   "./js/app.js",
-  "./js/app.js?v=17",
+  "./js/app.js?v=24",
   "./js/game-rules.js",
   "./js/game-state.js",
   "./js/persistence.js",
   "./js/scorecard-ui.js",
-  "./js/scorecard-ui.js?v=17",
+  "./js/scorecard-ui.js?v=24",
   "./assets/svg/card-bonus-300.svg",
   "./assets/svg/card-bonus-400.svg",
   "./assets/svg/card-bonus-500.svg",
@@ -60,12 +60,10 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (event.request.mode === "navigate") {
-    const network = fetch(event.request);
-    const timeout = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error("Navigation network timeout")), 2500);
-    });
     event.respondWith(
-      Promise.race([network, timeout]).catch(() => caches.match("./index.html")),
+      caches
+        .match("./index.html")
+        .then((cached) => cached || fetch(event.request)),
     );
     return;
   }

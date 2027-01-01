@@ -138,8 +138,26 @@ function nextIndexAfter(game, participantId, allowedIds = null) {
 function finishGame(game, winner) {
   game.status = "complete";
   game.winnerId = winner?.id || null;
+  game.winnerIds = winner ? [winner.id] : [];
+  game.completionKind = "normal";
   game.currentTurn = null;
   game.showdownRemaining = [];
+}
+
+export function endGameEarly(game) {
+  if (!["active", "showdown"].includes(game.status)) {
+    throw new Error("Only an active game can be ended early.");
+  }
+  const next = clone(game);
+  const winners = highestParticipants(next);
+  next.status = "complete";
+  next.winnerIds = winners.map((winner) => winner.id);
+  next.winnerId = winners.length === 1 ? winners[0].id : null;
+  next.completionKind = "early";
+  next.currentTurn = null;
+  next.showdownLeaderId = null;
+  next.showdownRemaining = [];
+  return next;
 }
 
 function nextTurn(game, participantIndex) {
@@ -358,6 +376,8 @@ export function createGame({ participants, target, options }) {
     showdownLeaderId: null,
     showdownRemaining: [],
     winnerId: null,
+    winnerIds: [],
+    completionKind: null,
     startedAt: new Date().toISOString(),
   };
 }
